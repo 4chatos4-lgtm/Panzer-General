@@ -1,0 +1,20 @@
+# Evitar subir binarios pesados o archivos propietarios del juego por accidente
+binaries/*
+!binaries/.gitkeep
+
+# Artefactos temporales de compilación y ensamblado
+*.o
+*.s
+*.so
+*.out
+security-tests/build/
+
+# Cachés de Python
+__pycache__/
+*.py[cod]
+
+# Documentación generada por Doxygen
+docs/api/
+docs/html/
+docs/xml/
+docs/latex/
