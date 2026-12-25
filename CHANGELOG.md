@@ -6,6 +6,29 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-25
+
+### Añadido
+
+- Versión endurecida en C11 portátil bajo `hardened/` (manteniendo intacta la línea base fiel al binario de 1994–1996 en `decompiled/`), documentada con comentarios Javadoc/Doxygen en español:
+  - `hardened/wing32_api.c` (1 225 líneas): validación de longitudes/truncados y `snprintf` acotado en `msg_buf[1024]` (`SEC-02`), nuevo helper `WinGGetDIBPointerEx` con capacidad explícita y extracción portátil vía `memcpy` sin casts desalineados (`SEC-05`, `REC-01`), validación de `NUMRESERVED`/`half_res` sin desplazamiento fijo `+30` (`SEC-06`), retorno `FALSE` sin backend + protección de `attach_count` + verificación de punteros en las 9 exportaciones (`SEC-07`), y validación de rango `ditherType` con búfer local inicializado a cero (`SEC-13`).
+  - `hardened/winmain_and_loop.c` (789 líneas): retorno inmediato y preservación de `created_pal` en `hPalette_ClearSystemPalette` (`SEC-10`), manejo tri-estado de `GetMessageA` con `PG_MSG` inicializado (`SEC-12`), extracción con extensión de signo `pg_get_x_lparam`/`pg_get_y_lparam` (`SEC-14`), `return 0u;` defensivo tras `hcl_55b93c_throw_exception` + unión C11 `PG_WNDPROC_REF` (`REC-03`), cota `PG_MAX_FLUSH_ITERATIONS` (`4096`) en `HCL_FlushInputMessages` (`CWE-835`) e inicialización a cero de estructuras de pila (`CWE-457`).
+  - `hardened/game_subsystems.c` (1 093 líneas): rechazo de `count > 450` y normalización con índice `uint32_t` (`SEC-01`), `snprintf` acotado en `hWinMovie_Open` (`SEC-03`), validación de dimensiones `[1..16384]` + `stride` `int32_t` en 64 bits + liberación en error (`SEC-04`), terminación NUL garantizada y precisión acotada (`%10.20s`, `%.14s`) (`SEC-08`), validación estricta de `hcl_file_read`/`GetPaletteEntries` (`SEC-09`), helpers de limpieza `PG_FreeMapNames`/`WinG_DestroyDibSurface`/`PG_MidiClose`/`hWinMovie_Close` (`SEC-10`), acumuladores `uint32_t` saturados en `PG_ResolveCombatFire` (`SEC-11`), y `#pragma pack(push, 1)` + `_Static_assert(sizeof == 56)` + campos `uintptr_t` (`REC-02`).
+- Suite estricta de verificación estática y dinámica para `hardened/` en `security-tests/`:
+  - `security-tests/run_hardened_tests.py` y las 3 suites `test_hardened_wing32_api.c` (29 aserciones `CHECK`), `test_hardened_winmain_loop.c` (21) y `test_hardened_game_subsystems.c` (37) — **87/87 PASS**, **0 UBSan**, **0 `SIGSEGV`**, **0 fugas**.
+  - Cabeceras *freestanding* adicionales (`limits.h`, `stdarg.h`, `stdbool.h`, `stdio.h`, `stdlib.h`, `stdnoreturn.h`) en `security-tests/include/`.
+- Informe comparativo completo *Antes (`decompiled/`) vs Después (`hardened/`)* en `notes/06-verificacion-endurecimiento.md` (**veredicto: APROBADO AL 100 %**).
+
+### Cambiado
+
+- Actualizado `docs/Doxyfile` a `PROJECT_NUMBER = "1.1.0"` añadiendo `../hardened` a `INPUT` e `INCLUDE_PATH`.
+- Actualizados `README.md` y `docs/MANUAL.md` con la comparativa `decompiled/` vs `hardened/`, los enlaces a todos los nuevos archivos y los comandos `python3 security-tests/run_hardened_tests.py` y `python3 security-tests/c_sec_audit.py hardened/ --cc1-check security-tests/include`.
+- Añadido `security-tests/build_hardened/` a `.gitignore`.
+
+### Seguridad
+
+- Remediados y verificados al 100 % los 14 hallazgos Win32 (`SEC-01`..`SEC-14`), los 3 defectos de portabilidad x86-64 (`REC-01`..`REC-03`) y el bucle sin cota `CWE-835` en `hardened/*.c`, reduciendo a **0** los warnings de GCC 15 `cc1 -fanalyzer`, los patrones `STR-01`/`PTR-01`, los traps UBSan, los fallos `SIGSEGV`/guard-page, los desbordamientos y las fugas de memoria/handles, sin regresión funcional y conservando intacta la línea base `decompiled/`.
+
 ## [1.0.0] - 2026-12-25
 
 ### Añadido
@@ -68,7 +91,8 @@ El formato está basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1
 - Extracción del instalador de *Panzer General* (`PANZERGEN_RPK_WIN_ENG.rar` + Inno Setup 5.5.0) en `binaries/panzergen/app/` y copia al *import root* `/home/administrador/zword/samples/`.
 - Importación inicial al *store* de `zword` (`/home/administrador/zword/store`) de `PG_original.EXE`, `PG.EXE` y `WING32.DLL`.
 
-[Unreleased]: https://github.com/local/zword-game-decompile/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/local/zword-game-decompile/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/local/zword-game-decompile/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/local/zword-game-decompile/compare/v0.2.0...v1.0.0
 [0.2.0]: https://github.com/local/zword-game-decompile/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/local/zword-game-decompile/releases/tag/v0.1.0

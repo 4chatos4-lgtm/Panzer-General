@@ -188,10 +188,12 @@ def run_cc1_strict(c_path: str, include_dirs: list[str], extra_flags: list[str] 
         "-Wnull-dereference",
         "-Wuninitialized",
         "-Warray-bounds=2",
+        "-Wcast-align=strict",
         "-fanalyzer",
+        "-o", "/dev/null",
     ]
     for inc in include_dirs:
-        cmd.append(f"-I{inc}")
+        cmd.extend(["-isystem", inc])
     if extra_flags:
         cmd.extend(extra_flags)
     cmd.append(c_path)

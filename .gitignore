@@ -8,6 +8,7 @@ binaries/*
 *.so
 *.out
 security-tests/build/
+security-tests/build_hardened/
 
 # Cachés de Python
 __pycache__/

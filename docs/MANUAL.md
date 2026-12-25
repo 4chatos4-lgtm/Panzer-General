@@ -220,16 +220,20 @@ Para garantizar que ningún hallazgo o archivo reconstruido contenga direcciones
 2. **Contrastar formatos de datos contra disco**: verificar tamaños de cabeceras y registros en `binaries/panzergen/app/` (p. ej. `PANZEQUP.EQP` = `2 + 438×50 = 21 902 B`, `MAPNAMES.STR` = `2 + 1 570×20 = 31 402 B`, `BDB0001.BRF` = `4 + 3×200 = 604 B`, 39 `.MOV`, 173 `.WAV`, total 454 archivos) frente a los desplazamientos y bucles de lectura en el pseudocódigo.
 3. **Contrastar métricas de `zword`**: cotejar los recuentos de `read_pe_imports`, `read_pe_resources`, `sweep_job_status` y `function_coverage` antes de publicar cualquier resumen.
 
-### 3.7 Pruebas de seguridad estáticas y dinámicas
+### 3.7 Pruebas de seguridad estáticas y dinámicas (`decompiled/` y `hardened/`)
 
-La carpeta [`security-tests/`](file:///home/administrador/Documentos/zword-game-decompile/security-tests/) agrupa la infraestructura defensiva completa (resultados detallados en [`notes/05-verificacion-codigo-seguro.md`](file:///home/administrador/Documentos/zword-game-decompile/notes/05-verificacion-codigo-seguro.md)):
+La carpeta [`security-tests/`](file:///home/administrador/Documentos/zword-game-decompile/security-tests/) agrupa la infraestructura defensiva completa tanto para la línea base fiel al binario original (`decompiled/`, informe [`notes/05-verificacion-codigo-seguro.md`](file:///home/administrador/Documentos/zword-game-decompile/notes/05-verificacion-codigo-seguro.md)) como para la versión endurecida en C11 (`hardened/`, informe [`notes/06-verificacion-endurecimiento.md`](file:///home/administrador/Documentos/zword-game-decompile/notes/06-verificacion-endurecimiento.md)):
 
 #### A. Análisis estático (CERT C / CWE + GCC 15 `cc1 -fanalyzer`)
 
-Ejecuta el auditor estático en Python junto con la comprobación de sintaxis de `cc1`:
+Ejecuta el auditor estático sobre ambos directorios:
 
 ```bash
+# Línea base fiel al binario (1994-1996)
 python3 security-tests/c_sec_audit.py decompiled/ --cc1-check security-tests/include
+
+# Versión endurecida v1.1.0 (0 errores, 0 warnings, 0 STR-01 / PTR-01)
+python3 security-tests/c_sec_audit.py hardened/   --cc1-check security-tests/include
 ```
 
 Para ejecutar manualmente GCC 15 `cc1` con todos los *flags* estrictos y `-fanalyzer` sobre un archivo concreto:
@@ -238,23 +242,25 @@ Para ejecutar manualmente GCC 15 `cc1` con todos los *flags* estrictos y `-fanal
 /usr/libexec/gcc/x86_64-linux-gnu/15/cc1 -quiet -fsyntax-only -O2 \
   -Wall -Wextra -Wpedantic -Wconversion -Wformat=2 -Wshadow \
   -Wnull-dereference -Wuninitialized -Warray-bounds=2 -Wcast-align=strict \
-  -fanalyzer -isystem security-tests/include decompiled/game_subsystems.c
+  -fanalyzer -isystem security-tests/include hardened/game_subsystems.c
 ```
 
-#### B. Ejecución automática de las 3 suites dinámicas (21 casos: UBSan + Guard-Page MemGuard)
+#### B. Ejecución automática de las suites dinámicas (UBSan + Guard-Page MemGuard)
 
-**Opción 1 — Runner completo incluido (recomendado; funciona sin driver `gcc` ni `libc6-dev`)**:
-
-Compila directamente los 3 archivos reales de `decompiled/*.c` junto con sus arneses (`test_wing32_api.c`, `test_winmain_loop.c`, `test_game_subsystems.c`) y los runtimes `ubsan_rt.c` + `mem_guard_rt.c` usando `security-tests/build_so.sh` (`cc1 -fsanitize=undefined -g` + `as` + `ld`), y ejecuta los **21 casos** (`W0`–`W6`, `M1`–`M7`, `G1`–`G8`) vía `ctypes`:
+**Opción 1 — Runners completos incluidos (recomendado; funcionan sin driver `gcc` ni `libc6-dev`)**:
 
 ```bash
+# 1. Línea base decompiled/ (3 suites, 21 casos W0..W6, M1..M7, G1..G8 — reproduce fallos originales)
 python3 security-tests/run_all_tests.py
+
+# 2. Versión endurecida hardened/ (verificación estática + 3 suites, 87 aserciones CHECK — 0 UB, 0 faults, 0 fugas)
+python3 security-tests/run_hardened_tests.py
 ```
 
-Para compilar manualmente una sola biblioteca compartida de prueba:
+Para compilar manualmente una biblioteca compartida de prueba:
 
 ```bash
-bash security-tests/build_so.sh /tmp/libtest_wing32.so decompiled/wing32_api.c security-tests/test_wing32_api.c
+bash security-tests/build_so.sh /tmp/libhardened_wing32.so hardened/wing32_api.c security-tests/test_hardened_wing32_api.c
 ```
 
 **Opción 2 — En sistemas con `gcc` o `clang` completos (ASan + UBSan)**:
@@ -262,8 +268,8 @@ bash security-tests/build_so.sh /tmp/libtest_wing32.so decompiled/wing32_api.c s
 ```bash
 clang -std=c11 -Wall -Wextra -Wpedantic -g -O1 \
   -fsanitize=address,undefined -fno-omit-frame-pointer \
-  -Isecurity-tests/include -Idecompiled \
-  decompiled/wing32_api.c security-tests/test_wing32_api.c \
+  -Isecurity-tests/include -Ihardened \
+  hardened/wing32_api.c security-tests/test_hardened_wing32_api.c \
   -o /tmp/pg_sanitized_test
 
 /tmp/pg_sanitized_test
@@ -271,7 +277,7 @@ clang -std=c11 -Wall -Wextra -Wpedantic -g -O1 \
 
 ### 3.8 Generación de documentación del código (Javadoc / Doxygen)
 
-Todos los archivos de `decompiled/` (`wing32_api.c`, `winmain_and_loop.c`, `game_subsystems.c`) y los componentes principales de `security-tests/` (`include/win32_wing_mock.h`, `ubsan_rt.c`, `mem_guard_rt.c`, `test_wing32_api.c`, `test_winmain_loop.c`, `test_game_subsystems.c`) están documentados en español siguiendo el estándar **Javadoc/Doxygen** (`@file`, `@brief`, `@details`, `@param`, `@return`, `@note`, `@warning`):
+Todos los archivos de `decompiled/` (`wing32_api.c`, `winmain_and_loop.c`, `game_subsystems.c`), la versión endurecida en `hardened/` (`wing32_api.c`, `winmain_and_loop.c`, `game_subsystems.c`) y los componentes de `security-tests/` (`include/win32_wing_mock.h`, `ubsan_rt.c`, `mem_guard_rt.c`, `test_*.c`, `test_hardened_*.c`) están documentados en español siguiendo el estándar **Javadoc/Doxygen** (`@file`, `@brief`, `@details`, `@param`, `@return`, `@note`, `@warning`):
 
 ```c
 /**

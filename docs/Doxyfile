@@ -7,8 +7,8 @@
 #---------------------------------------------------------------------------
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "Panzer General (1996) — Decompilación con zword"
-PROJECT_NUMBER         = "1.0.0"
-PROJECT_BRIEF          = "Código C reconstruido y arneses de verificación de seguridad de PG_original.EXE"
+PROJECT_NUMBER         = "1.1.0"
+PROJECT_BRIEF          = "Código C reconstruido, versión endurecida y verificación de seguridad de PG_original.EXE y WING32.DLL"
 OUTPUT_DIRECTORY       = api
 CREATE_SUBDIRS         = NO
 ALLOW_UNICODE_NAMES    = YES
@@ -75,7 +75,7 @@ WARN_FORMAT            = "$file:$line: $text"
 #---------------------------------------------------------------------------
 # Archivos de entrada
 #---------------------------------------------------------------------------
-INPUT                  = ../decompiled ../security-tests
+INPUT                  = ../decompiled ../hardened ../security-tests
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.c *.h
 RECURSIVE              = YES
@@ -128,7 +128,7 @@ ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = NO
 SEARCH_INCLUDES        = YES
-INCLUDE_PATH           = ../decompiled ../security-tests/include
+INCLUDE_PATH           = ../decompiled ../hardened ../security-tests/include
 SKIP_FUNCTION_MACROS   = YES
 
 #---------------------------------------------------------------------------
